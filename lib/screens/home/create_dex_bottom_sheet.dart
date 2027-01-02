@@ -60,6 +60,7 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
   bool includeTrades = false;
   bool includeGifts = false;
   bool includeGlitch = false;
+  bool includeUnderleveled = false;
   bool includeEvents = false;
   List<String> eventRegions = [];
   List<String> eventCategories = [];
@@ -338,6 +339,7 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
           includeTrades: includeTrades,
           includeGifts: includeGifts,
           includeGlitch: includeGlitch,
+          includeUnderleveled: includeUnderleveled,
           includeEvents: selectedSubDex == 'event_dex' ? true : includeEvents,
           eventRegions: eventRegions,
           eventCategories: eventCategories,
@@ -517,6 +519,7 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
         DropdownButtonFormField<String>(
           key: _dropdownKey,
           initialValue: selectedSubDex,
+          isExpanded: true,
           decoration: InputDecoration(
             labelText: t.exact_pokedex,
             filled: true,
@@ -535,6 +538,7 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
                 (t['region_$key'] ?? key) != key
                     ? (t['region_$key'] ?? key)
                     : key,
+                overflow: TextOverflow.ellipsis,
               ),
             );
           }).toList(),
@@ -600,8 +604,10 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
     bool isMoveOrAbility =
         selectedSubDex == 'moves_dex' || selectedSubDex == 'abilities_dex';
     bool isEventDex = selectedSubDex == 'event_dex';
-    bool isSpecialObtainableDex =
-        selectedSubDex == 'trades_dex' || selectedSubDex == 'gifts_dex';
+    bool isGlitchDex = selectedSubDex == 'glitch_dex';
+    bool isSpecialObtainableDex = selectedSubDex == 'trades_dex' ||
+        selectedSubDex == 'gifts_dex' ||
+        selectedSubDex == 'underleveled_dex';
 
     if (isMoveOrAbility) {
       return Material(
@@ -671,8 +677,44 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
       );
     }
 
+    if (isGlitchDex) {
+      return Material(
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            SwitchListTile(
+              key: _shinyKey,
+              title: Text(t.tutorial_create_step6_title),
+              secondary: Icon(
+                Icons.star,
+                color: PkScopeSemanticColors.of(context).shiny,
+              ),
+              value: isShinyDex,
+              activeThumbColor: PkScopeSemanticColors.of(context).shiny,
+              onChanged: (val) => setState(() => isShinyDex = val),
+            ),
+            const Divider(height: 1),
+            SwitchListTile(
+              key: _genderKey,
+              title: Text(t.tutorial_create_step7_title),
+              secondary: const Icon(Icons.wc),
+              value: includeGenders,
+              activeThumbColor: Theme.of(context).colorScheme.primary,
+              onChanged: (val) => setState(() => includeGenders = val),
+            ),
+          ],
+        ),
+      );
+    }
+
     if (isSpecialObtainableDex) {
-      final obtainType = selectedSubDex == 'trades_dex' ? 'trade' : 'gift';
+      final obtainType = selectedSubDex == 'underleveled_dex'
+          ? 'underleveled'
+          : (selectedSubDex == 'trades_dex' ? 'trade' : 'gift');
       final availKeys = SpecialGameHelper.availableGameKeysForObtainType(
         widget.provider.specialObtainables,
         obtainType,
@@ -783,6 +825,15 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
               ),
             ),
             const Divider(height: 1),
+            SwitchListTile(
+              key: const Key('switch_include_underleveled'),
+              title: Text(t.include_underleveled),
+              secondary: const Icon(Icons.trending_down),
+              value: includeUnderleveled,
+              activeThumbColor: Theme.of(context).colorScheme.primary,
+              onChanged: (val) => setState(() => includeUnderleveled = val),
+            ),
+            const Divider(height: 1),
             if (selectedSubDex != 'event_dex')
               SwitchListTile(
                 key: const Key('switch_include_events'),
@@ -882,6 +933,7 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
         includeTrades: includeTrades,
         includeGifts: includeGifts,
         includeGlitch: includeGlitch,
+        includeUnderleveled: includeUnderleveled,
         includeEvents: selectedSubDex == 'event_dex' ? true : includeEvents,
         eventRegions: eventRegions,
         eventCategories: eventCategories,

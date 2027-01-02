@@ -271,6 +271,7 @@ class DexBoxPacker {
           'n_pokemon',
           'orre',
           'events',
+          'underleveled',
           'special',
         ];
 

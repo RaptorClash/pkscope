@@ -757,6 +757,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       allRibbons = await db.getAllRibbons();
       try {
         specialObtainables = await db.getSpecialObtainables();
+        ShinyLockService.registerSpecialObtainables(specialObtainables, replace: true);
       } catch (_) {
         specialObtainables = [];
       }
@@ -811,6 +812,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     bool includeGifts = false,
     bool includeGlitch = false,
     bool includeEvents = false,
+    bool includeUnderleveled = false,
     List<String> eventRegions = const [],
     List<String> eventCategories = const [],
     List<String> eventTypes = const [],
@@ -830,6 +832,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       includeGifts: includeGifts,
       includeGlitch: includeGlitch,
       includeEvents: includeEvents,
+      includeUnderleveled: includeUnderleveled,
       eventRegions: eventRegions,
       eventCategories: eventCategories,
       eventTypes: eventTypes,
@@ -880,6 +883,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     bool? includeGifts,
     bool? includeGlitch,
     bool? includeEvents,
+    bool? includeUnderleveled,
     List<String>? eventRegions,
     List<String>? eventCategories,
     List<String>? eventTypes,
@@ -900,6 +904,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
         includeGifts: includeGifts,
         includeGlitch: includeGlitch,
         includeEvents: includeEvents,
+        includeUnderleveled: includeUnderleveled,
         eventRegions: eventRegions,
         eventCategories: eventCategories,
         eventTypes: eventTypes,
@@ -2338,6 +2343,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     structure = await db.getStructure();
     try {
       specialObtainables = await db.getSpecialObtainables();
+      ShinyLockService.registerSpecialObtainables(specialObtainables, replace: true);
     } catch (_) {
       specialObtainables = [];
     }

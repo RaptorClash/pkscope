@@ -109,6 +109,7 @@ void main() {
         includeTrades: any(named: 'includeTrades'),
         includeGifts: any(named: 'includeGifts'),
         includeGlitch: any(named: 'includeGlitch'),
+        includeUnderleveled: any(named: 'includeUnderleveled'),
         specialGames: any(named: 'specialGames'),
       ),
     ).thenAnswer((inv) {
@@ -141,6 +142,7 @@ void main() {
         includeTrades: false,
         includeGifts: false,
         includeGlitch: false,
+        includeUnderleveled: false,
         specialGames: ['sv', 'rby'],
       ),
     ).called(1);
@@ -177,6 +179,7 @@ void main() {
         includeTrades: any(named: 'includeTrades'),
         includeGifts: any(named: 'includeGifts'),
         includeGlitch: any(named: 'includeGlitch'),
+        includeUnderleveled: any(named: 'includeUnderleveled'),
         specialGames: any(named: 'specialGames'),
       ),
     ).thenAnswer((_) async {});
@@ -195,6 +198,7 @@ void main() {
         includeTrades: false,
         includeGifts: false,
         includeGlitch: false,
+        includeUnderleveled: false,
         specialGames: const ['rby'],
       ),
     ).called(1);
@@ -215,6 +219,7 @@ void main() {
         includeTrades: false,
         includeGifts: false,
         includeGlitch: false,
+        includeUnderleveled: false,
         specialGames: ['za'],
       ),
     ).called(1);

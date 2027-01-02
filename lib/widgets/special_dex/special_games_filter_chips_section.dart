@@ -60,11 +60,13 @@ class SpecialGamesFilterChipsSection extends StatelessWidget {
         ? t.special_dex_filter_all
         : '${selectedGames.length}';
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    return SizedBox(
+      width: double.infinity,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -164,7 +166,8 @@ class SpecialGamesFilterChipsSection extends StatelessWidget {
               },
             ),
           ],
-        ],
+          ],
+        ),
       ),
     );
   }

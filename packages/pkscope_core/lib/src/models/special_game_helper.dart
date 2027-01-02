@@ -78,6 +78,128 @@ class SpecialGameHelper {
   static String giftLabel(String language) =>
       _giftLabels[normalizeLanguageTag(language)] ?? 'Gift';
 
+  static const Map<String, String> _underleveledLabels = {
+    'de': 'Unterlevelt',
+    'en': 'Underleveled',
+    'fr': 'Sous-niveau',
+    'es': 'Bajo nivel',
+    'it': 'Sottolivello',
+    'ja': '低レベル',
+    'ko': '저레벨',
+    'zh-Hans': '低等级',
+    'zh-Hant': '低等級',
+    'pt': 'Nível baixo',
+    'nl': 'Onderleveld',
+    'pl': 'Niski poziom',
+    'ru': 'Низкий ур.',
+  };
+
+  /// Returns the localized "Underleveled" label for [language], falling back to `'Underleveled'`.
+  static String underleveledLabel(String language) =>
+      _underleveledLabels[normalizeLanguageTag(language)] ?? 'Underleveled';
+
+  static const Map<String, String> _sosMethodLabels = {
+    'de': 'SOS-Kampf',
+    'en': 'SOS Battle',
+    'fr': 'Combat SOS',
+    'es': 'Combate SOS',
+    'it': 'Lotta SOS',
+    'ja': '仲間呼び',
+    'ko': '동료 부르기',
+    'zh-Hans': '召唤伙伴',
+    'zh-Hant': '召喚夥伴',
+    'pt': 'Batalha SOS',
+    'nl': 'SOS-gevecht',
+    'pl': 'Walka SOS',
+    'ru': 'SOS-бой',
+  };
+
+  static const Map<String, String> _raidMethodLabels = {
+    'de': 'Raid',
+    'en': 'Raid',
+    'fr': 'Raid',
+    'es': 'Incursión',
+    'it': 'Raid',
+    'ja': 'レイド',
+    'ko': '레이드',
+    'zh-Hans': '团体战',
+    'zh-Hant': '團體戰',
+    'pt': 'Reide',
+    'nl': 'Raid',
+    'pl': 'Rajd',
+    'ru': 'Рейд',
+  };
+
+  static const Map<String, String> _eventMethodLabels = {
+    'de': 'Event',
+    'en': 'Event',
+    'fr': 'Événement',
+    'es': 'Evento',
+    'it': 'Evento',
+    'ja': 'イベント',
+    'ko': '이벤트',
+    'zh-Hans': '活动',
+    'zh-Hant': '活動',
+    'pt': 'Evento',
+    'nl': 'Evenement',
+    'pl': 'Wydarzenie',
+    'ru': 'Событие',
+  };
+
+  static const Map<String, String> _wildMethodLabels = {
+    'de': 'Wild',
+    'en': 'Wild',
+    'fr': 'Sauvage',
+    'es': 'Salvaje',
+    'it': 'Selvatico',
+    'ja': '野生',
+    'ko': '야생',
+    'zh-Hans': '野生',
+    'zh-Hant': '野生',
+    'pt': 'Selvagem',
+    'nl': 'Wild',
+    'pl': 'Dziki',
+    'ru': 'Дикий',
+  };
+
+  static const Map<String, String> _spinoffMethodLabels = {
+    'de': 'Spin-Off',
+    'en': 'Spin-Off',
+    'fr': 'Spin-off',
+    'es': 'Spin-off',
+    'it': 'Spin-off',
+    'ja': '外伝',
+    'ko': '외전',
+    'zh-Hans': '衍生作品',
+    'zh-Hant': '衍生作品',
+    'pt': 'Spin-off',
+    'nl': 'Spin-off',
+    'pl': 'Spin-off',
+    'ru': 'Спин-офф',
+  };
+
+  /// Returns a localized display label for an underleveled acquisition [method].
+  static String underleveledMethodLabel(String method, String language) {
+    final m = method.trim().toLowerCase();
+    final lang = normalizeLanguageTag(language);
+    return switch (m) {
+      'sos' => _sosMethodLabels[lang] ?? 'SOS Battle',
+      'raid' => _raidMethodLabels[lang] ?? 'Raid',
+      'trade' => tradeLabel(language),
+      'gift' => giftLabel(language),
+      'event' => _eventMethodLabels[lang] ?? 'Event',
+      'spinoff' => _spinoffMethodLabels[lang] ?? 'Spin-Off',
+      _ => _wildMethodLabels[lang] ?? 'Wild',
+    };
+  }
+
+  /// Formats a compact level display string from [level] and optional [levelMax] (e.g. `'Lv. 9'` or `'Lv. 7–9'`).
+  static String formatLevelRange(int level, [int levelMax = 0]) {
+    if (level <= 0) return '';
+    if (levelMax > level) return 'Lv. $level–$levelMax';
+    return 'Lv. $level';
+  }
+
   /// Canonical ordered list of Pokémon game groups across Generations 1–9.
   static const List<SpecialGameDefinition> allGames = [
     SpecialGameDefinition(
@@ -257,6 +379,28 @@ class SpecialGameHelper {
       },
     ),
     SpecialGameDefinition(
+      key: 'pokemon_box',
+      generation: 3,
+      regionKey: 'hoenn',
+      labelEn: 'Pokémon Box',
+      labelDe: 'Pokémon Box',
+      labels: {
+        'de': 'Pokémon Box',
+        'en': 'Pokémon Box',
+        'fr': 'Pokémon Box',
+        'es': 'Pokémon Box',
+        'it': 'Pokémon Box',
+        'ja': 'ポケモンボックス',
+        'ko': '포켓몬 박스',
+        'zh-Hans': '宝可梦盒子',
+        'zh-Hant': '寶可夢盒子',
+        'pt': 'Pokémon Box',
+        'nl': 'Pokémon Box',
+        'pl': 'Pokémon Box',
+        'ru': 'Pokémon Box',
+      },
+    ),
+    SpecialGameDefinition(
       key: 'dppt',
       generation: 4,
       regionKey: 'sinnoh',
@@ -301,6 +445,50 @@ class SpecialGameHelper {
       },
     ),
     SpecialGameDefinition(
+      key: 'my_pokemon_ranch',
+      generation: 4,
+      regionKey: 'sinnoh',
+      labelEn: 'My Pokémon Ranch',
+      labelDe: 'My Pokémon Ranch',
+      labels: {
+        'de': 'My Pokémon Ranch',
+        'en': 'My Pokémon Ranch',
+        'fr': 'My Pokémon Ranch',
+        'es': 'My Pokémon Ranch',
+        'it': 'My Pokémon Ranch',
+        'ja': 'みんなのポケモン牧場',
+        'ko': '모두의 포켓몬 목장',
+        'zh-Hans': '大家的宝可梦牧场',
+        'zh-Hant': '大家的寶可夢牧場',
+        'pt': 'My Pokémon Ranch',
+        'nl': 'My Pokémon Ranch',
+        'pl': 'My Pokémon Ranch',
+        'ru': 'My Pokémon Ranch',
+      },
+    ),
+    SpecialGameDefinition(
+      key: 'pokewalker',
+      generation: 4,
+      regionKey: 'johto',
+      labelEn: 'Pokéwalker',
+      labelDe: 'Pokéwalker',
+      labels: {
+        'de': 'Pokéwalker',
+        'en': 'Pokéwalker',
+        'fr': 'Pokéwalker',
+        'es': 'Pokéwalker',
+        'it': 'Pokéwalker',
+        'ja': 'ポケウォーカー',
+        'ko': '포켓워커',
+        'zh-Hans': '宝可梦计步器',
+        'zh-Hant': '寶可夢計步器',
+        'pt': 'Pokéwalker',
+        'nl': 'Pokéwalker',
+        'pl': 'Pokéwalker',
+        'ru': 'Pokéwalker',
+      },
+    ),
+    SpecialGameDefinition(
       key: 'bw',
       generation: 5,
       regionKey: 'unova',
@@ -342,6 +530,28 @@ class SpecialGameHelper {
         'nl': 'Zwart 2 / Wit 2',
         'pl': 'Czerń 2 / Biel 2',
         'ru': 'Чёрный 2 / Белый 2',
+      },
+    ),
+    SpecialGameDefinition(
+      key: 'dream_world',
+      generation: 5,
+      regionKey: 'unova',
+      labelEn: 'Pokémon Dream World',
+      labelDe: 'Pokémon Dream World',
+      labels: {
+        'de': 'Pokémon Dream World',
+        'en': 'Pokémon Dream World',
+        'fr': 'Pokémon Dream World',
+        'es': 'Pokémon Dream World',
+        'it': 'Pokémon Dream World',
+        'ja': 'ポケモンドリームワールド',
+        'ko': '포켓몬 드림 월드',
+        'zh-Hans': '宝可梦梦境世界',
+        'zh-Hant': '寶可夢夢境世界',
+        'pt': 'Pokémon Dream World',
+        'nl': 'Pokémon Dream World',
+        'pl': 'Pokémon Dream World',
+        'ru': 'Pokémon Dream World',
       },
     ),
     SpecialGameDefinition(
@@ -520,26 +730,45 @@ class SpecialGameHelper {
     final g = gameVersion.toLowerCase().replaceAll('’', "'").trim();
     if (g.isEmpty) return 'unknown';
 
-    if (g.contains('z-a')) return 'za';
+    if (g.contains('z-a') || g.contains('plza')) return 'za';
+    if (g.contains('pokémon box') || g.contains('pokemon box')) {
+      return 'pokemon_box';
+    }
+    if (g.contains('ranch')) return 'my_pokemon_ranch';
+    if (g.contains('pokéwalker') || g.contains('pokewalker')) {
+      return 'pokewalker';
+    }
+    if (g.contains('dream world') || g.contains('traumwelt')) {
+      return 'dream_world';
+    }
     if (g.contains('colosseum') ||
         g.contains('gale of darkness') ||
         g.contains('dunkle sturm') ||
         RegExp(r'\bxd\b').hasMatch(g)) {
       return 'orre';
     }
-    if (g.contains('arceus') || g.contains('hisui')) return 'la';
+    if (g.contains('arceus') || g.contains('hisui') || RegExp(r'\bpla\b').hasMatch(g)) {
+      return 'la';
+    }
     if (g.contains("let's go") ||
+        g.contains('lgpe') ||
         g.contains('pikachu') ||
         g.contains('eevee') ||
         g.contains('evoli')) {
       return 'lgpe';
     }
-    if (g.contains('heartgold') || g.contains('soulsilver')) return 'hgss';
+    if (g.contains('heartgold') ||
+        g.contains('soulsilver') ||
+        g.contains('hgss')) {
+      return 'hgss';
+    }
     if (g.contains('firered') ||
         g.contains('leafgreen') ||
         g.contains('feuerrot') ||
         g.contains('blattgrün') ||
-        g.contains('blattgruen')) {
+        g.contains('blattgruen') ||
+        g.contains('frbg') ||
+        g.contains('frlg')) {
       return 'frlg';
     }
     if (g.contains('black 2') ||
@@ -548,7 +777,8 @@ class SpecialGameHelper {
         g.contains('weiß 2') ||
         g.contains('weiss 2') ||
         g.contains('b2/w2') ||
-        g.contains('b2w2')) {
+        g.contains('b2w2') ||
+        g.contains('s2w2')) {
       return 'b2w2';
     }
     if (g.contains('ultra sun') ||
@@ -564,7 +794,8 @@ class SpecialGameHelper {
         g.contains('strahlender') ||
         g.contains('leuchtende') ||
         g.contains('bd/sp') ||
-        g.contains('bdsp')) {
+        g.contains('bdsp') ||
+        g.contains('sdlp')) {
       return 'bdsp';
     }
     if (g.contains('omega') ||
@@ -578,14 +809,16 @@ class SpecialGameHelper {
         g.contains('yellow') ||
         g.contains('rot') ||
         g.contains('blau') ||
-        g.contains('gelb')) {
+        g.contains('gelb') ||
+        RegExp(r'\b(rbg|rby)\b').hasMatch(g)) {
       return 'rby';
     }
     if (g.contains('gold') ||
         g.contains('silver') ||
         g.contains('crystal') ||
         g.contains('silber') ||
-        g.contains('kristall')) {
+        g.contains('kristall') ||
+        RegExp(r'\b(gsk|gsc)\b').hasMatch(g)) {
       return 'gsc';
     }
     if (g.contains('ruby') ||
@@ -593,7 +826,8 @@ class SpecialGameHelper {
         g.contains('emerald') ||
         g.contains('rubin') ||
         g.contains('saphir') ||
-        g.contains('smaragd')) {
+        g.contains('smaragd') ||
+        RegExp(r'\b(rss|rse)\b').hasMatch(g)) {
       return 'rse';
     }
     if (g.contains('diamond') ||
@@ -601,7 +835,8 @@ class SpecialGameHelper {
         g.contains('platinum') ||
         g.contains('diamant') ||
         g.contains('perl') ||
-        g.contains('platin')) {
+        g.contains('platin') ||
+        g.contains('dppt')) {
       return 'dppt';
     }
     if (g.contains('black') ||
@@ -621,19 +856,22 @@ class SpecialGameHelper {
     if (g.contains('sun') ||
         g.contains('moon') ||
         g.contains('sonne') ||
-        g.contains('mond')) {
+        g.contains('mond') ||
+        RegExp(r'\bsomo\b').hasMatch(g)) {
       return 'sm';
     }
     if (g.contains('sword') ||
         g.contains('shield') ||
         g.contains('schwert') ||
-        g.contains('schild')) {
+        g.contains('schild') ||
+        g.contains('swsh')) {
       return 'swsh';
     }
     if (g.contains('scarlet') ||
         g.contains('violet') ||
         g.contains('karmesin') ||
-        g.contains('purpur')) {
+        g.contains('purpur') ||
+        g.contains('kapu')) {
       return 'sv';
     }
 
@@ -656,7 +894,8 @@ class SpecialGameHelper {
         r == 'custom_empty' ||
         r == 'event_dex' ||
         r == 'trades_dex' ||
-        r == 'gifts_dex') {
+        r == 'gifts_dex' ||
+        r == 'underleveled_dex') {
       return null;
     }
     if (r.contains('lgpe') || r.contains('lets_go') || r.contains('letsgo')) {
@@ -734,7 +973,12 @@ class SpecialGameHelper {
     required String form,
     required String specType,
     required String gameKey,
-  }) => '$pokemonId-$obtainType-$form-$specType-$gameKey';
+    String method = '',
+  }) {
+    final base = '$pokemonId-$obtainType-$form-$specType-$gameKey';
+    final normalizedMethod = method.trim().toLowerCase();
+    return normalizedMethod.isEmpty ? base : '$base-$normalizedMethod';
+  }
 
   /// Extracts distinct canonical game keys present for [obtainType] in [specialObtainables].
   static Set<String> availableGameKeysForObtainType(

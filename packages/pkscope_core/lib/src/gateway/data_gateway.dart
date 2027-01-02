@@ -259,6 +259,7 @@ class DataGateway {
     bool includeGlitch = false,
     bool isShinyDex = false,
     bool includeEvents = false,
+    bool includeUnderleveled = false,
     List<String> eventRegions = const [],
     List<String> eventCategories = const [],
     List<String> eventTypes = const [],
@@ -293,6 +294,7 @@ class DataGateway {
           'includeGlitch': includeGlitch,
           'isShinyDex': isShinyDex,
           'includeEvents': includeEvents,
+          'includeUnderleveled': includeUnderleveled,
           'eventRegions': eventRegions,
           'eventCategories': eventCategories,
           'eventTypes': eventTypes,
@@ -320,6 +322,7 @@ class DataGateway {
           includeGifts: includeGifts,
           includeGlitch: includeGlitch,
           includeEvents: includeEvents,
+          includeUnderleveled: includeUnderleveled,
           eventRegions: eventRegions,
           eventCategories: eventCategories,
           eventTypes: eventTypes,
@@ -390,7 +393,12 @@ class DataGateway {
       final species = await _loadDexSpecies(dex);
       final lang = await _resolvePokemonLanguage();
       final specialObtainables =
-          (dex.region == 'trades_dex' || dex.region == 'gifts_dex')
+          (dex.region == 'trades_dex' ||
+                  dex.region == 'gifts_dex' ||
+                  dex.region == 'underleveled_dex' ||
+                  dex.includeTrades ||
+                  dex.includeGifts ||
+                  dex.includeUnderleveled)
               ? await _loadSpecialObtainables()
               : const <Map<String, dynamic>>[];
       final expanded = CoreDexEntryBuilder.buildEntries(
@@ -679,7 +687,12 @@ class DataGateway {
       final species = await _loadDexSpecies(dex);
       final lang = await _resolvePokemonLanguage();
       final specialObtainables =
-          (dex.region == 'trades_dex' || dex.region == 'gifts_dex')
+          (dex.region == 'trades_dex' ||
+                  dex.region == 'gifts_dex' ||
+                  dex.region == 'underleveled_dex' ||
+                  dex.includeTrades ||
+                  dex.includeGifts ||
+                  dex.includeUnderleveled)
               ? await _loadSpecialObtainables()
               : const <Map<String, dynamic>>[];
       final expanded = CoreDexEntryBuilder.buildEntries(

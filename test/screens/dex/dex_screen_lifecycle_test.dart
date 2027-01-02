@@ -577,7 +577,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('2.7: DexBoxView constrained boundary check: 280x600 reveals 16px header row overflow limit', (tester) async {
+    testWidgets('2.7: DexBoxView constrained boundary check: 280x600 renders header row without overflow', (tester) async {
       addTearDown(() {
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
@@ -597,10 +597,7 @@ void main() {
         mockSettingsProvider: mockSettings,
       ));
       await pumpDexFrames(tester);
-      final error = tester.takeException();
-      // Verifies empirical boundary: DexBoxView fixed button header row requires min 296px width
-      expect(error, isNotNull);
-      expect(error.toString(), contains('RenderFlex overflowed'));
+      expect(tester.takeException(), isNull);
     });
   });
 

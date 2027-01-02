@@ -171,12 +171,13 @@ class _DexCreateCommand extends BaseCliCommand {
       ..addFlag('trades', defaultsTo: false, help: 'Include in-game trade Pokémon.')
       ..addFlag('gifts', defaultsTo: false, help: 'Include gift Pokémon.')
       ..addFlag('glitch', defaultsTo: false, help: 'Include glitch Pokémon.')
+      ..addFlag('underleveled', defaultsTo: false, help: 'Include underleveled Pokémon.')
       ..addFlag('include-events', defaultsTo: false, help: 'Include Event Pokémon.')
       ..addOption('folder', defaultsTo: 'root', help: 'Target folder ID (defaults to root).')
       ..addOption('event-regions', help: 'Comma-separated event regions (e.g. EU,GLOBAL).')
       ..addOption('event-categories', help: 'Comma-separated event categories (e.g. MAIN_GEN9,HOME).')
       ..addOption('event-types', help: 'Comma-separated event types (e.g. WIFI,SERIAL_CODE).')
-      ..addOption('special-games', help: 'Comma-separated canonical game keys for trades_dex/gifts_dex (e.g. rby,sv,za).')
+      ..addOption('special-games', help: 'Comma-separated canonical game keys for trades_dex/gifts_dex/underleveled_dex (e.g. rby,sv,za).')
       ..addFlag('json', negatable: false, help: 'Output as JSON.');
   }
 
@@ -200,6 +201,7 @@ class _DexCreateCommand extends BaseCliCommand {
       includeTrades: argResults!['trades'] as bool,
       includeGifts: argResults!['gifts'] as bool,
       includeGlitch: argResults!['glitch'] as bool,
+      includeUnderleveled: argResults!['underleveled'] as bool,
       includeEvents: (argResults!['include-events'] as bool) ||
           argResults!['region'] == 'event_dex',
       eventRegions: splitCsv(argResults!['event-regions']?.toString()),

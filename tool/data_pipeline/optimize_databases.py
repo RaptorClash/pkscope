@@ -17,7 +17,8 @@ def optimize_pokedex(db_path):
     c.execute("DROP INDEX IF EXISTS idx_dex_orders_poke_dex;")
     c.execute("CREATE INDEX idx_dex_orders_poke_dex ON dex_orders (pokemon_id, dex_name, order_index);")
     c.execute("CREATE INDEX IF NOT EXISTS idx_special_dexes_poke_dex ON special_dexes (pokemon_id, dex_name);")
-    print("  -> Created indexes idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index) and idx_special_dexes_poke_dex")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_special_obtainable_type_poke ON special_obtainable (obtain_type, pokemon_id);")
+    print("  -> Created indexes idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index), idx_special_dexes_poke_dex, and idx_special_obtainable_type_poke")
     
     # 2. ANALYZE
     c.execute("ANALYZE;")

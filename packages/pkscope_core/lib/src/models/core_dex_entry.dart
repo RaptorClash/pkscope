@@ -53,9 +53,11 @@ class CoreDexEntryBuilder {
     final dexGen = getMaxGenForDex(dex.region);
     final isMegaDex = dex.region == 'mega_dex';
     final isNational = dex.region == 'national_overall';
+    final isGlitchDex = dex.region == 'glitch_dex';
     final isEventDex = dex.region == 'event_dex';
     final isTradesDex = dex.region == 'trades_dex';
     final isGiftsDex = dex.region == 'gifts_dex';
+    final isUnderleveledDex = dex.region == 'underleveled_dex';
 
     CoreDexEntry? toEventEntry(EventDistribution ev) {
       final p = baseList.where((poke) => poke.id == ev.pokemonId).firstOrNull;
@@ -104,8 +106,12 @@ class CoreDexEntryBuilder {
       return entries;
     }
 
-    if (isTradesDex || isGiftsDex) {
-      final targetType = isTradesDex ? 'trade' : 'gift';
+    void appendSpecialObtainables({
+      required String? forcedObtainType,
+      required bool applyGameFilter,
+      required bool applyDexRegionFilter,
+    }) {
+      if (specialObtainables.isEmpty) return;
       final pokemonById = {for (final p in baseList) p.id: p};
       final seenSpecial = <String>{};
       final tradesLabel = SpecialGameHelper.tradeLabel(language);
@@ -113,13 +119,34 @@ class CoreDexEntryBuilder {
 
       for (final spec in specialObtainables) {
         final obtainType = spec['obtain_type']?.toString() ?? '';
-        if (obtainType != targetType) continue;
+        if (forcedObtainType != null) {
+          if (obtainType != forcedObtainType) continue;
+        } else {
+          if (obtainType == 'trade' && !dex.includeTrades) continue;
+          if (obtainType == 'gift' && !dex.includeGifts) continue;
+          if (obtainType == 'underleveled' && !dex.includeUnderleveled) {
+            continue;
+          }
+          if (obtainType != 'trade' &&
+              obtainType != 'gift' &&
+              obtainType != 'underleveled') {
+            continue;
+          }
+        }
 
         final gameVer = spec['game_version']?.toString() ?? '';
-        if (!SpecialGameHelper.doesSpecialObtainableMatchGameFilter(
-          gameVer,
-          dex.specialGames,
-        )) {
+        if (applyGameFilter &&
+            !SpecialGameHelper.doesSpecialObtainableMatchGameFilter(
+              gameVer,
+              dex.specialGames,
+            )) {
+          continue;
+        }
+        if (applyDexRegionFilter &&
+            !SpecialGameHelper.doesSpecialObtainableMatchDexRegion(
+              gameVer,
+              dex.region,
+            )) {
           continue;
         }
 
@@ -131,17 +158,21 @@ class CoreDexEntryBuilder {
         final isN = (spec['is_n_pokemon'] as num?)?.toInt() ?? 0;
         var specType = obtainType;
         var specForm = spec['form']?.toString() ?? 'normal';
+        final method = spec['method']?.toString().trim().toLowerCase() ?? '';
+        final isUnderleveled = obtainType == 'underleveled';
 
-        if (isN == 1) specType = 'n';
-        final gvLower = gameVer.toLowerCase().replaceAll('’', "'");
-        if (gvLower.contains("let's go") && obtainType == 'trade') {
-          specForm = 'alola';
-        }
-        if (gvLower.contains('colosseum')) {
-          specType = 'colosseum';
-        }
-        if (gvLower.contains('xd') || gvLower.contains('gale of darkness')) {
-          specType = 'xd';
+        if (!isUnderleveled) {
+          if (isN == 1) specType = 'n';
+          final gvLower = gameVer.toLowerCase().replaceAll('’', "'");
+          if (gvLower.contains("let's go") && obtainType == 'trade') {
+            specForm = 'alola';
+          }
+          if (gvLower.contains('colosseum')) {
+            specType = 'colosseum';
+          }
+          if (gvLower.contains('xd') || gvLower.contains('gale of darkness')) {
+            specType = 'xd';
+          }
         }
 
         final specGameKey = SpecialGameHelper.normalizeGameKey(gameVer);
@@ -152,6 +183,7 @@ class CoreDexEntryBuilder {
           form: specForm,
           specType: specType,
           gameKey: specGameKey,
+          method: isUnderleveled ? method : '',
         );
         if (!seenSpecial.add(dedupKey)) continue;
 
@@ -163,11 +195,24 @@ class CoreDexEntryBuilder {
                 matchedForm.name.toLowerCase() != 'normal')
             ? ' (${_formatFormLabel(matchedForm.name)})'
             : '';
-        final suffix = isN == 1
-            ? "$formPrefix (N's Pokémon)"
-            : (obtainType == 'trade'
-                ? '$formPrefix ($tradesLabel - $gameVer)'
-                : '$formPrefix ($giftsLabel - $gameVer)');
+        String suffix;
+        if (isUnderleveled) {
+          final lvl = (spec['level'] as num?)?.toInt() ?? 0;
+          final lvlMax = (spec['level_max'] as num?)?.toInt() ?? 0;
+          final lvlStr = SpecialGameHelper.formatLevelRange(lvl, lvlMax);
+          final methodPart = (method.isNotEmpty && method != 'wild')
+              ? ', ${SpecialGameHelper.underleveledMethodLabel(method, language)}'
+              : '';
+          suffix = lvlStr.isNotEmpty
+              ? '$formPrefix ($lvlStr – $gameVer$methodPart)'
+              : '$formPrefix ($gameVer$methodPart)';
+        } else {
+          suffix = isN == 1
+              ? "$formPrefix (N's Pokémon)"
+              : (obtainType == 'trade'
+                  ? '$formPrefix ($tradesLabel - $gameVer)'
+                  : '$formPrefix ($giftsLabel - $gameVer)');
+        }
         final spriteId =
             (matchedForm != null && matchedForm.imageId > 0)
                 ? matchedForm.imageId
@@ -187,10 +232,23 @@ class CoreDexEntryBuilder {
           ),
         );
       }
+    }
+
+    if (isTradesDex || isGiftsDex || isUnderleveledDex) {
+      appendSpecialObtainables(
+        forcedObtainType: isUnderleveledDex
+            ? 'underleveled'
+            : (isTradesDex ? 'trade' : 'gift'),
+        applyGameFilter: true,
+        applyDexRegionFilter: false,
+      );
       return entries;
     }
 
     for (final p in baseList) {
+      if (isGlitchDex && p.id != 151 && (p.id < 252 || p.id > 257)) {
+        continue;
+      }
       if (p.forms.isEmpty) {
         if (isMegaDex) continue;
         if (dex.includeGenders && p.hasGenderDifferences) {
@@ -233,7 +291,12 @@ class CoreDexEntryBuilder {
       );
 
       for (final form in sortedForms) {
-        if (form.name == 'vc_glitch' && !dex.includeGlitch) continue;
+        if (isGlitchDex) {
+          if (p.id == 151 && form.name != 'normal') continue;
+          if (p.id >= 252 && p.id <= 257 && form.name != 'vc_glitch') continue;
+        } else {
+          if (form.name == 'vc_glitch' && !dex.includeGlitch) continue;
+        }
         if (isMegaDex && form.formType != 'mega') continue;
 
         final isNativeRegional = _isNativeRegionalForm(form, dex.region);
@@ -249,7 +312,11 @@ class CoreDexEntryBuilder {
           continue;
         }
         if (form.formType == 'gmax' && !dex.includeGMax) continue;
-        if (form.formType == 'other' && !dex.includeOther) {
+        if (form.formType == 'other' &&
+            !dex.includeOther &&
+            !isGlitchDex &&
+            !(dex.includeGlitch &&
+                (form.name == 'vc_glitch' || form.name.contains('glitch')))) {
           final isBase = form.name == 'normal' || sortedForms.first.name == form.name;
           if (!isBase) continue;
         }
@@ -263,20 +330,25 @@ class CoreDexEntryBuilder {
             !isWhitelistedForThisDex &&
             form.minGen > dexGen &&
             !isMegaDex &&
+            !isGlitchDex &&
             !(dex.includeGlitch &&
                 (form.name == 'vc_glitch' || form.name.contains('glitch')))) {
           continue;
         }
 
-        if (form.formType == 'normal' &&
+        if ((form.formType == 'normal' || form.name == 'vc_glitch') &&
             dex.includeGenders &&
             p.hasGenderDifferences &&
             !hasExplicitGender) {
+          final isGlitchForm = form.name == 'vc_glitch';
+          final idPrefix = isGlitchForm ? '${p.id}_vc_glitch' : '${p.id}';
+          final labelPrefix =
+              isGlitchForm ? ' (${_formatFormLabel(form.name)})' : '';
           entries.add(
             CoreDexEntry(
               pokemon: p,
-              uniqueId: '${p.id}_m',
-              displaySuffix: ' ♂',
+              uniqueId: '${idPrefix}_m',
+              displaySuffix: '$labelPrefix ♂',
               spriteId: form.imageId > 0 ? form.imageId : p.id,
               types: getTypesForDex(form, dex.region),
             ),
@@ -284,8 +356,8 @@ class CoreDexEntryBuilder {
           entries.add(
             CoreDexEntry(
               pokemon: p,
-              uniqueId: '${p.id}_f',
-              displaySuffix: ' ♀',
+              uniqueId: '${idPrefix}_f',
+              displaySuffix: '$labelPrefix ♀',
               spriteId: form.imageId > 0 ? form.imageId : p.id,
               types: getTypesForDex(form, dex.region),
             ),
@@ -314,6 +386,16 @@ class CoreDexEntryBuilder {
       }
     }
 
+    if (!isGlitchDex &&
+        !isMegaDex &&
+        (dex.includeTrades || dex.includeGifts || dex.includeUnderleveled)) {
+      appendSpecialObtainables(
+        forcedObtainType: null,
+        applyGameFilter: false,
+        applyDexRegionFilter: true,
+      );
+    }
+
     return entries;
   }
 
@@ -328,7 +410,8 @@ class CoreDexEntryBuilder {
         region == 'abilities_dex' ||
         region == 'glitch_dex' ||
         region == 'trades_dex' ||
-        region == 'gifts_dex';
+        region == 'gifts_dex' ||
+        region == 'underleveled_dex';
   }
 
   /// Resolves the active types for [form] in [region], returning current types for cross-gen dexes

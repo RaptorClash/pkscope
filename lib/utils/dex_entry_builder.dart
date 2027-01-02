@@ -86,6 +86,7 @@ class DexEntryBuilder {
     bool isEventDex = liveDex.region == 'event_dex';
     bool isTradesDex = liveDex.region == 'trades_dex';
     bool isGiftsDex = liveDex.region == 'gifts_dex';
+    bool isUnderleveledDex = liveDex.region == 'underleveled_dex';
     String shinyPath = liveDex.isShinyDex ? 'shiny/' : '';
     bool isMovesDex = liveDex.region == 'moves_dex';
     bool isAbilitiesDex = liveDex.region == 'abilities_dex';
@@ -160,8 +161,12 @@ class DexEntryBuilder {
         } else {
           if (obtainType == 'trade' && !liveDex.includeTrades) continue;
           if (obtainType == 'gift' && !liveDex.includeGifts) continue;
+          if (obtainType == 'underleveled' && !liveDex.includeUnderleveled) {
+            continue;
+          }
           if (obtainType != 'trade' &&
               obtainType != 'gift' &&
+              obtainType != 'underleveled' &&
               !liveDex.includeOther) {
             continue;
           }
@@ -187,33 +192,38 @@ class DexEntryBuilder {
 
         var specType = obtainType;
         var specForm = spec['form']?.toString() ?? 'normal';
+        final method = spec['method']?.toString().trim().toLowerCase() ?? '';
+        final isUnderleveled = obtainType == 'underleveled';
 
-        if (isN == 1) specType = 'n';
-        final gvLower = gameVer.toLowerCase().replaceAll('’', "'");
-        if (gvLower.contains("let's go") && obtainType == 'trade') {
-          specForm = 'alola';
-        }
+        if (!isUnderleveled) {
+          if (isN == 1) specType = 'n';
+          final gvLower = gameVer.toLowerCase().replaceAll('’', "'");
+          if (gvLower.contains("let's go") && obtainType == 'trade') {
+            specForm = 'alola';
+          }
 
-        var specGameTag = '';
-        if (gvLower.contains('colosseum')) {
-          specGameTag = 'colosseum';
+          var specGameTag = '';
+          if (gvLower.contains('colosseum')) {
+            specGameTag = 'colosseum';
+          }
+          if (gvLower.contains('xd') || gvLower.contains('gale of darkness')) {
+            specGameTag = 'xd';
+          }
+          if (specGameTag.isNotEmpty) specType = specGameTag;
         }
-        if (gvLower.contains('xd') || gvLower.contains('gale of darkness')) {
-          specGameTag = 'xd';
-        }
-        if (specGameTag.isNotEmpty) specType = specGameTag;
 
         final specGameKey = SpecialGameHelper.normalizeGameKey(gameVer);
         final specRegion = SpecialGameHelper.getRegionForGameKey(specGameKey);
 
         // Deduplicate DE/EN wiki duplicates per canonical game key while
-        // keeping distinct editions within the same region separate.
+        // keeping distinct editions (and underleveled methods) separate.
         final dedupKey = SpecialGameHelper.buildDedupKey(
           pokemonId: pId,
           obtainType: obtainType,
           form: specForm,
           specType: specType,
           gameKey: specGameKey,
+          method: isUnderleveled ? method : '',
         );
         if (!seenSpecial.add(dedupKey)) continue;
 
@@ -227,7 +237,17 @@ class DexEntryBuilder {
                 matchedSpecForm.name.toLowerCase() != 'normal')
             ? ' (${translator.getFormDisplayName(matchedSpecForm.name)})'
             : '';
-        if (isN == 1) {
+        if (isUnderleveled) {
+          final lvl = (spec['level'] as num?)?.toInt() ?? 0;
+          final lvlMax = (spec['level_max'] as num?)?.toInt() ?? 0;
+          final lvlStr = SpecialGameHelper.formatLevelRange(lvl, lvlMax);
+          final methodPart = (method.isNotEmpty && method != 'wild')
+              ? ', ${SpecialGameHelper.underleveledMethodLabel(method, lang)}'
+              : '';
+          suffix = lvlStr.isNotEmpty
+              ? '$formPrefix ($lvlStr – $gameVer$methodPart)'
+              : '$formPrefix ($gameVer$methodPart)';
+        } else if (isN == 1) {
           suffix = "$formPrefix (N's Pokémon)";
         } else if (obtainType == 'trade') {
           suffix = '$formPrefix (${translator.tradesLabel} - $gameVer)';
@@ -266,9 +286,11 @@ class DexEntryBuilder {
       }
     }
 
-    if (isTradesDex || isGiftsDex) {
+    if (isTradesDex || isGiftsDex || isUnderleveledDex) {
       appendSpecialObtainableEntries(
-        forcedObtainType: isTradesDex ? 'trade' : 'gift',
+        forcedObtainType: isUnderleveledDex
+            ? 'underleveled'
+            : (isTradesDex ? 'trade' : 'gift'),
         applyGameFilter: true,
         applyDexRegionFilter: false,
       );
@@ -429,18 +451,23 @@ class DexEntryBuilder {
                 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$shinyPath${form.imageId}.png';
           }
 
-          if (form.formType == 'normal' &&
+          if ((form.formType == 'normal' || form.name == 'vc_glitch') &&
               liveDex.includeGenders &&
               p.hasGenderDifferences &&
               !hasExplicitGenderForms) {
             String homeFemalePath = liveDex.isShinyDex
                 ? 'shiny/female'
                 : 'female';
+            final isGlitchForm = form.name == 'vc_glitch';
+            final idPrefix = isGlitchForm ? '${p.id}_vc_glitch' : '${p.id}';
+            final labelPrefix = isGlitchForm
+                ? ' (${translator.getFormDisplayName(form.name)})'
+                : '';
             entries.add(
               DexDisplayEntry(
                 pokemon: p,
-                uniqueId: '${p.id}_m',
-                displaySuffix: ' ♂',
+                uniqueId: '${idPrefix}_m',
+                displaySuffix: '$labelPrefix ♂',
                 imageUrl:
                     'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$shinyPath${p.id}.png',
                 form: form,
@@ -449,8 +476,8 @@ class DexEntryBuilder {
             entries.add(
               DexDisplayEntry(
                 pokemon: p,
-                uniqueId: '${p.id}_f',
-                displaySuffix: ' ♀',
+                uniqueId: '${idPrefix}_f',
+                displaySuffix: '$labelPrefix ♀',
                 imageUrl:
                     'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/$homeFemalePath/${p.id}.png',
                 form: form,

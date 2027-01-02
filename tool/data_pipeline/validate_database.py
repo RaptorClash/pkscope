@@ -302,6 +302,158 @@ def _validate_shiny_locks(conn: sqlite3.Connection) -> None:
         )
 
 
+def _validate_special_obtainables(conn: sqlite3.Connection) -> None:
+    """Validates `is_shiny_locked` and `is_guaranteed_shiny` integrity on `special_obtainable` when present."""
+    existing_tables = {
+        r[0]
+        for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        ).fetchall()
+    }
+    if "special_obtainable" not in existing_tables:
+        return
+
+    cols = {
+        r[1].lower()
+        for r in conn.execute('PRAGMA table_info("special_obtainable")').fetchall()
+    }
+    if "is_shiny_locked" not in cols and "is_guaranteed_shiny" not in cols:
+        return
+
+    missing = [c for c in ("is_shiny_locked", "is_guaranteed_shiny") if c not in cols]
+    if missing:
+        raise ValidationError(
+            f"Table 'special_obtainable' missing required columns: {missing}"
+        )
+
+    bad_rows = conn.execute(
+        "SELECT COUNT(*) FROM special_obtainable "
+        "WHERE is_shiny_locked IS NULL OR is_guaranteed_shiny IS NULL "
+        "OR is_shiny_locked NOT IN (0, 1) OR is_guaranteed_shiny NOT IN (0, 1)"
+    ).fetchone()[0]
+    if bad_rows > 0:
+        raise ValidationError(
+            f"Table 'special_obtainable' has {bad_rows} row(s) with NULL or invalid shiny flag values."
+        )
+
+    conflict_rows = conn.execute(
+        "SELECT COUNT(*) FROM special_obtainable "
+        "WHERE is_shiny_locked = 1 AND is_guaranteed_shiny = 1"
+    ).fetchone()[0]
+    if conflict_rows > 0:
+        raise ValidationError(
+            f"Table 'special_obtainable' has {conflict_rows} row(s) with both is_shiny_locked=1 and is_guaranteed_shiny=1."
+        )
+
+    sanity_locked = [
+        (906, "Pokémon Scarlet and Violet", "SV Sprigatito"),
+        (810, "Pokémon Sword and Shield", "SwSh Grookey"),
+        (152, "Pokémon Legends: Z-A", "PLZA Chikorita"),
+    ]
+    for pid, gv, label in sanity_locked:
+        row = conn.execute(
+            "SELECT is_shiny_locked FROM special_obtainable "
+            "WHERE obtain_type = 'gift' AND pokemon_id = ? AND game_version = ?",
+            (pid, gv),
+        ).fetchone()
+        if row is not None and int(row[0]) != 1:
+            raise ValidationError(f"Expected {label} (pid={pid}) to have is_shiny_locked=1.")
+
+    sanity_unlocked = [
+        (880, "Pokémon Sword and Shield", "SwSh Dracozolt fossil"),
+        (142, "Pokémon Legends: Z-A", "PLZA Aerodactyl fossil"),
+        (696, "Pokémon Legends: Z-A", "PLZA Tyrunt fossil"),
+        (698, "Pokémon Legends: Z-A", "PLZA Amaura fossil"),
+    ]
+    for pid, gv, label in sanity_unlocked:
+        row = conn.execute(
+            "SELECT is_shiny_locked, is_guaranteed_shiny FROM special_obtainable "
+            "WHERE obtain_type = 'gift' AND pokemon_id = ? AND game_version = ?",
+            (pid, gv),
+        ).fetchone()
+        if row is not None and (int(row[0]) != 0 or int(row[1]) != 0):
+            raise ValidationError(
+                f"Expected {label} (pid={pid}) to have is_shiny_locked=0 and is_guaranteed_shiny=0, got {row}."
+            )
+
+
+def _validate_underleveled(
+    conn: sqlite3.Connection,
+    *,
+    skip_min_thresholds: bool = False,
+    min_rows: int = 30,
+) -> None:
+    """Validates `obtain_type = 'underleveled'` rows in `special_obtainable` when present."""
+    existing_tables = {
+        r[0]
+        for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        ).fetchall()
+    }
+    if "special_obtainable" not in existing_tables:
+        return
+
+    cols = {
+        r[1].lower()
+        for r in conn.execute('PRAGMA table_info("special_obtainable")').fetchall()
+    }
+    has_evo_col = "regular_evo_level" in cols
+    select_evo = "regular_evo_level" if has_evo_col else "0"
+    rows = conn.execute(
+        f"SELECT pokemon_id, game_version, location, notes, level, {select_evo} "
+        "FROM special_obtainable WHERE obtain_type = 'underleveled'"
+    ).fetchall()
+
+    if not rows:
+        if not skip_min_thresholds and has_evo_col:
+            raise ValidationError(
+                f"Expected at least {min_rows} underleveled entries in special_obtainable, found 0."
+            )
+        return
+
+    if not skip_min_thresholds and len(rows) < min_rows:
+        raise ValidationError(
+            f"Expected at least {min_rows} underleveled entries in special_obtainable, found {len(rows)}."
+        )
+
+    valid_pokemon_ids = {
+        int(r[0]) for r in conn.execute("SELECT id FROM pokemon").fetchall()
+    }
+
+    banned_tokens = (
+        "pokémon go",
+        "pokemon go",
+        "ranger",
+        "mystery dungeon",
+        "shuffle",
+        "masters ex",
+        "unite",
+    )
+
+    for pid, game_version, location, notes, level, evo_level in rows:
+        pid_int = int(pid or -1)
+        if pid_int not in valid_pokemon_ids:
+            raise ValidationError(
+                f"Underleveled entry references unknown pokemon_id={pid_int} ({game_version!r})."
+            )
+        lvl_int = int(level or 0)
+        evo_int = int(evo_level or 0)
+        if lvl_int <= 0:
+            raise ValidationError(
+                f"Underleveled entry for pokemon_id={pid_int} has invalid level={lvl_int}."
+            )
+        if evo_int > 0 and lvl_int >= evo_int:
+            raise ValidationError(
+                f"Underleveled entry for pokemon_id={pid_int} ({game_version!r}) has level={lvl_int} >= regular_evo_level={evo_int}."
+            )
+        haystack = f"{game_version or ''} {location or ''} {notes or ''}".lower()
+        for token in banned_tokens:
+            if token in haystack:
+                raise ValidationError(
+                    f"Underleveled entry for pokemon_id={pid_int} contains excluded source {token!r}: {game_version!r}."
+                )
+
+
 def validate_and_package(
     *,
     db_path: Path,
@@ -398,6 +550,8 @@ def validate_and_package(
 
         _validate_matching_balls(conn, skip_min_thresholds=skip_min_thresholds)
         _validate_shiny_locks(conn)
+        _validate_special_obtainables(conn)
+        _validate_underleveled(conn, skip_min_thresholds=skip_min_thresholds)
 
         prev_manifest: dict[str, Any] | None = None
         if previous_manifest_path and previous_manifest_path.exists():

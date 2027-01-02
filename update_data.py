@@ -73,6 +73,10 @@ DOWNLOADS = [
         "url": "https://www.pokewiki.de/Schillernde_Pok%C3%A9mon",
         "filename": "Schillernde Pokémon – PokéWiki.html",
     },
+    {
+        "url": "https://www.pokewiki.de/Unterlevelung",
+        "filename": "Unterlevelung – PokéWiki.html",
+    },
 ]
 
 

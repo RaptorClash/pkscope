@@ -27,6 +27,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
   late bool includeTrades;
   late bool includeGifts;
   late bool includeGlitch;
+  late bool includeUnderleveled;
   late bool includeEvents;
   late List<String> eventRegions;
   late List<String> eventCategories;
@@ -52,6 +53,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
     includeTrades = widget.dex.includeTrades;
     includeGifts = widget.dex.includeGifts;
     includeGlitch = widget.dex.includeGlitch;
+    includeUnderleveled = widget.dex.includeUnderleveled;
     includeEvents = widget.dex.includeEvents;
     eventRegions = List<String>.from(widget.dex.eventRegions);
     eventCategories = List<String>.from(widget.dex.eventCategories);
@@ -102,8 +104,10 @@ class _EditDexDialogState extends State<EditDexDialog> {
     final sem = PkScopeSemanticColors.of(context);
     bool isMegaDex = widget.dex.region == 'mega_dex';
     bool isEventDex = widget.dex.region == 'event_dex';
-    bool isSpecialObtainableDex =
-        widget.dex.region == 'trades_dex' || widget.dex.region == 'gifts_dex';
+    bool isGlitchDex = widget.dex.region == 'glitch_dex';
+    bool isSpecialObtainableDex = widget.dex.region == 'trades_dex' ||
+        widget.dex.region == 'gifts_dex' ||
+        widget.dex.region == 'underleveled_dex';
     final originalCount = _computeCountFor(widget.dex);
     final previewCount = _computeCountFor(
       widget.dex.copyWith(
@@ -111,6 +115,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
         includeTrades: includeTrades,
         includeGifts: includeGifts,
         includeGlitch: includeGlitch,
+        includeUnderleveled: includeUnderleveled,
         includeEvents: isEventDex ? true : includeEvents,
         eventRegions: eventRegions,
         eventCategories: eventCategories,
@@ -200,8 +205,9 @@ class _EditDexDialogState extends State<EditDexDialog> {
             else if (isSpecialObtainableDex)
               Builder(
                 builder: (context) {
-                  final obtainType =
-                      widget.dex.region == 'trades_dex' ? 'trade' : 'gift';
+                  final obtainType = widget.dex.region == 'underleveled_dex'
+                      ? 'underleveled'
+                      : (widget.dex.region == 'trades_dex' ? 'trade' : 'gift');
                   final availKeys =
                       SpecialGameHelper.availableGameKeysForObtainType(
                     widget.provider.specialObtainables,
@@ -213,6 +219,14 @@ class _EditDexDialogState extends State<EditDexDialog> {
                     onGamesChanged: (v) => setState(() => specialGames = v),
                   );
                 },
+              )
+            else if (isGlitchDex)
+              SwitchListTile(
+                title: Text(t.include_genders),
+                secondary: const Icon(Icons.wc),
+                value: includeGenders,
+                activeThumbColor: cs.primary,
+                onChanged: (val) => setState(() => includeGenders = val),
               )
             else ...[
             SwitchListTile(
@@ -250,6 +264,15 @@ class _EditDexDialogState extends State<EditDexDialog> {
               value: includeGlitch,
               activeThumbColor: cs.primary,
               onChanged: (val) => setState(() => includeGlitch = val),
+            ),
+            const Divider(height: 1),
+            SwitchListTile(
+              key: const Key('edit_switch_include_underleveled'),
+              title: Text(t.include_underleveled),
+              secondary: const Icon(Icons.trending_down),
+              value: includeUnderleveled,
+              activeThumbColor: cs.primary,
+              onChanged: (val) => setState(() => includeUnderleveled = val),
             ),
             const Divider(height: 1),
             if (widget.dex.region != 'event_dex')
@@ -367,6 +390,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
                   includeTrades: includeTrades,
                   includeGifts: includeGifts,
                   includeGlitch: includeGlitch,
+                  includeUnderleveled: includeUnderleveled,
                   includeEvents:
                       widget.dex.region == 'event_dex' ? true : includeEvents,
                   eventRegions: eventRegions,

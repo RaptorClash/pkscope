@@ -65,7 +65,7 @@ void main() {
       expect(SpecialGameHelper.normalizeGameKey(''), 'unknown');
       expect(SpecialGameHelper.normalizeGameKey('   '), 'unknown');
       expect(SpecialGameHelper.normalizeGameKey('Some Mystery Game'), 'unknown');
-      expect(SpecialGameHelper.getRegionFromGame('My Pokémon Ranch'), 'unknown');
+      expect(SpecialGameHelper.getRegionFromGame('My Pokémon Ranch'), 'sinnoh');
       expect(SpecialGameHelper.getRegionFromGame('LeafGreen'), 'kanto');
       expect(SpecialGameHelper.getRegionFromGame('Let’s Go, Eevee!'), 'kanto');
     });

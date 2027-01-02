@@ -115,6 +115,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get include_trades => 'In-Game Ruilen';
 	@override String get include_gifts => 'Geschonken Pokémon';
 	@override String get include_glitch => 'Glitch-Pokémon (Game Boy)';
+	@override String get include_underleveled => 'Onderlevelde Pokémon';
 	@override String get shiny_status => 'Glanzende status';
 	@override String get shiny_lock_badge => 'Glanzend slot';
 	@override String get shiny_lock_banner => 'Glanzend slot actief';
@@ -380,6 +381,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get region_event_dex => 'Evenement Dex';
 	@override String get region_trades_dex => 'Ruil-Dex';
 	@override String get region_gifts_dex => 'Cadeau-Dex';
+	@override String get region_underleveled_dex => 'Onderleveld-Dex';
 	@override String get form_name_vc_glitch => 'Game Boy (VC-fout)';
 	@override String get form_vc_glitch => 'Game Boy (VC-fout)';
 	@override String get appearance => 'Uiterlijk';
@@ -1596,6 +1598,10 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get languages_title => 'Talen';
 	@override String get cat_gifts => 'Geschenken';
 	@override String get cat_trades => 'Ruil';
+	@override String get cat_underleveled => 'Onderleveld';
+	@override String get underleveled_pokemon => 'Onderlevelde Pokémon';
+	@override String get underleveled_regular_evo_level => 'Normale evolutie: Lv. {level}';
+	@override String get underleveled_method_label => 'Methode';
 	@override String get cat_orre => 'Colosseum en XD';
 	@override String get advanced_sort_title => 'Geavanceerde sortering';
 	@override String get sort_mega_title => 'Mega-evoluties';
@@ -3588,6 +3594,7 @@ extension on TranslationsNl {
 			'include_trades' => 'In-Game Ruilen',
 			'include_gifts' => 'Geschonken Pokémon',
 			'include_glitch' => 'Glitch-Pokémon (Game Boy)',
+			'include_underleveled' => 'Onderlevelde Pokémon',
 			'shiny_status' => 'Glanzende status',
 			'shiny_lock_badge' => 'Glanzend slot',
 			'shiny_lock_banner' => 'Glanzend slot actief',
@@ -3853,6 +3860,7 @@ extension on TranslationsNl {
 			'region_event_dex' => 'Evenement Dex',
 			'region_trades_dex' => 'Ruil-Dex',
 			'region_gifts_dex' => 'Cadeau-Dex',
+			'region_underleveled_dex' => 'Onderleveld-Dex',
 			'form_name_vc_glitch' => 'Game Boy (VC-fout)',
 			'form_vc_glitch' => 'Game Boy (VC-fout)',
 			'appearance' => 'Uiterlijk',
@@ -4022,10 +4030,10 @@ extension on TranslationsNl {
 			'ball_moon_ball' => 'Mondbal',
 			'ball_friend_ball' => 'Vriend bal',
 			'ball_love_ball' => 'Sympabal',
-			'ball_heavy_ball' => 'Zwaarbal',
-			'ball_fast_ball' => 'Turbobal',
 			_ => null,
 		} ?? switch (path) {
+			'ball_heavy_ball' => 'Zwaarbal',
+			'ball_fast_ball' => 'Turbobal',
 			'ball_sport_ball' => 'Toernooibal',
 			'ball_premier_ball' => 'Premierbal',
 			'ball_repeat_ball' => 'Rebal',
@@ -4536,10 +4544,10 @@ extension on TranslationsNl {
 			'tutorial_chapter_stats_share_title' => '6. Statistieken en prestatiekaart (v1.6)',
 			'tutorial_chapter_stats_share_desc' => 'gedetailleerde vangstvoortgang controleren en exporteren/deel als hoogwaardige afbeelding.',
 			'tutorial_stats_intro_title' => 'Vooruitgang en statistieken',
-			'tutorial_stats_intro_text' => 'Open het grafiekpictogram in de Dex-koptekst om uw algehele vangstpercentage in detail te analyseren.',
-			'tutorial_stats_breakdown_title' => 'Generaties, typen en varianten',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_stats_intro_text' => 'Open het grafiekpictogram in de Dex-koptekst om uw algehele vangstpercentage in detail te analyseren.',
+			'tutorial_stats_breakdown_title' => 'Generaties, typen en varianten',
 			'tutorial_stats_breakdown_text' => 'Ontdek precies van welke generaties of typen je nog Pokémon mist.',
 			'tutorial_share_card_title' => 'Succeskaart (deelkaart)',
 			'tutorial_share_card_text' => 'Genereer een officieel diploma of infographic met de naam van uw trainer.',
@@ -5050,10 +5058,10 @@ extension on TranslationsNl {
 			'collector_metadata_title' => 'Verzamelaar-metadata',
 			'collector_metadata_empty_hint' => 'Pokébal, vangstdatum, herkomstspel & notitie toevoegen',
 			'collector_metadata_ball' => 'Pokébal',
-			'collector_metadata_ball_none' => 'Geen bal',
-			'collector_metadata_ball_select' => 'Pokébal kiezen',
 			_ => null,
 		} ?? switch (path) {
+			'collector_metadata_ball_none' => 'Geen bal',
+			'collector_metadata_ball_select' => 'Pokébal kiezen',
 			'collector_metadata_ball_search' => 'Pokéball zoeken...',
 			'collector_metadata_origin_game' => 'Oorsprongsspel',
 			'collector_metadata_origin_game_none' => 'Geen spel',
@@ -5075,6 +5083,10 @@ extension on TranslationsNl {
 			'languages_title' => 'Talen',
 			'cat_gifts' => 'Geschenken',
 			'cat_trades' => 'Ruil',
+			'cat_underleveled' => 'Onderleveld',
+			'underleveled_pokemon' => 'Onderlevelde Pokémon',
+			'underleveled_regular_evo_level' => 'Normale evolutie: Lv. {level}',
+			'underleveled_method_label' => 'Methode',
 			'cat_orre' => 'Colosseum en XD',
 			'advanced_sort_title' => 'Geavanceerde sortering',
 			'sort_mega_title' => 'Mega-evoluties',
@@ -5560,14 +5572,14 @@ extension on TranslationsNl {
 			'tutorial_scanner_desk_dex_text' => 'Hier vastleggen in welke Pokédex herkende Pokémon en vangsten automatisch worden geregistreerd.',
 			'tutorial_scanner_desk_borders_title' => 'Gekleurde scan-frames',
 			'tutorial_scanner_desk_borders_text' => 'Toont de gemarkeerde scanzones als gekleurde overlay-frames direct boven je bureaublad of spel.',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_scanner_desk_zone_a_title' => 'Scangebied (Zone A)',
 			'tutorial_scanner_desk_zone_a_text' => 'Definieert de tekstbox voor vang- en ontmoetingmeldingen – via preset (bijv. Onderaan) of vrij getekend.',
 			'tutorial_scanner_desk_zone_b_title' => 'Live-focuszone (Zone B)',
 			'tutorial_scanner_desk_zone_b_text' => 'Optionele tweede zone voor tegenstander-informatiebalken (links/rechts boven): herkent Pokémon onmiddellijk en controleert ontbrekende evoluties.',
 			'tutorial_scanner_desk_multi_title' => 'Multi-instanties (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => 'Voeg parallelle emulatorvensters of zones toe om meerdere spellen tegelijk te scannen op Encounters en Shinys.',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_scanner_desk_feed_title' => 'Live-evenementen & OCR-opties',
 			'tutorial_scanner_desk_feed_text' => 'Hier verschijnen alle treffers inclusief 1-klik-invoer. Bovenaan met het tandwiel stel je 9 spelletjestalen, scanafinterval en eigen patronen in.',
 			'scanner_home_desktop_webcam' => 'Tracker & Webcam kiezen',
@@ -6074,14 +6086,14 @@ extension on TranslationsNl {
 			'shiny_auto_rearm_all_tooltip' => 'Getelde slots opnieuw inschakelen (Re-Arm)',
 			'shiny_auto_rearm_single_tooltip' => 'Slot #{slot} weer inschakelen',
 			'shiny_auto_shiny_mark_caught' => 'Gevangen',
+			_ => null,
+		} ?? switch (path) {
 			'shiny_auto_source_ocr' => 'OCR',
 			'shiny_auto_source_sparkle_delay' => 'Glans-Vertraging',
 			'shiny_auto_source_color_dev' => 'Kleurafwijking',
 			'shiny_auto_reason_sparkle_delay' => 'Sparkle-Delay gedetecteerd ({details})',
 			'shiny_auto_reason_color_dev' => 'Kleurafwijking gedetecteerd ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'Multi-Jacht · Auto-Teller · Scan-Sloten',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Parallelle Hunts, Per-Hunt-regels & Shiny-bescherming',
 			'scanner_enlarged_waiting_text' => 'Wacht op tekst...',
 			'scanner_enlarged_close' => 'Sluiten',
@@ -6588,14 +6600,14 @@ extension on TranslationsNl {
 			'event_proof_traded' => 'Gewisseld',
 			'event_layout_grid' => 'Tegel-Raster',
 			'event_layout_box' => 'Box-weergave',
+			_ => null,
+		} ?? switch (path) {
 			'event_filter_shiny' => 'Glanzend',
 			'event_region_global' => 'Globaal',
 			'event_region_eu' => 'Europa (EU)',
 			'event_region_na' => 'Noord-Amerika (NA)',
 			'event_region_jp' => 'Japan (JP)',
 			'event_region_kr' => 'Korea (KR)',
-			_ => null,
-		} ?? switch (path) {
 			'event_region_tw_hk' => 'Taiwan / HK',
 			'event_region_in_life' => 'Ter plaatse (In-Life)',
 			'event_cat_home' => 'Pokémon HOME',

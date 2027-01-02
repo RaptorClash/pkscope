@@ -209,6 +209,7 @@ void main() {
         '--trades',
         '--gifts',
         '--glitch',
+        '--underleveled',
         '--folder',
         folderId,
         '--json',
@@ -218,6 +219,23 @@ void main() {
       expect(created['includeTrades'], isTrue);
       expect(created['includeGifts'], isTrue);
       expect(created['includeGlitch'], isTrue);
+      expect(created['includeUnderleveled'], isTrue);
+
+      final (cUl, outUl, errUl) = await runCli([
+        'dex',
+        'create',
+        '--name',
+        'UL Dex',
+        '--region',
+        'underleveled_dex',
+        '--special-games',
+        'rby,sm',
+        '--json',
+      ]);
+      expect(cUl, 0, reason: 'stderr: $errUl');
+      final createdUl = jsonDecode(outUl) as Map<String, dynamic>;
+      expect(createdUl['region'], 'underleveled_dex');
+      expect(createdUl['specialGames'], ['rby', 'sm']);
 
       final (fl, outList, _) = await runCli(['folder', 'list', '--json']);
       expect(fl, 0);
